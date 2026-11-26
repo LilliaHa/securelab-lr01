@@ -3,6 +3,10 @@ const listStatusElement = document.querySelector("#list-status");
 const detailsElement = document.querySelector("#incident-details");
 const filterForm = document.querySelector("#filter-form");
 
+const summaryButton = document.querySelector("#summary-button");
+const summaryStatusElement = document.querySelector("#summary-status");
+const summaryListElement = document.querySelector("#summary-list");
+
 async function apiFetch(path, options = {}) {
   const response = await fetch(path, {
     headers: { Accept: "application/json", ...options.headers },
@@ -102,6 +106,33 @@ async function loadIncidentDetails(id) {
     detailsElement.textContent = `Помилка: ${error.message}`;
   }
 }
+
+async function loadSeveritySummary() {
+    summaryStatusElement.textContent = "Завантаження…";
+    summaryListElement.replaceChildren();
+
+    const status = new FormData(filterForm).get("status");
+    const query = status ? `?status=${encodeURIComponent(status)}` : "";
+
+    try {
+        const items = await apiFetch(`/api/incidents/severity-summary${query}`);
+        if (items.length === 0) {
+            summaryStatusElement.textContent = "Даних немає.";
+            return;
+        }
+
+        summaryStatusElement.textContent = `Груп: ${items.length}`;
+        for (const item of items) {
+            const li = document.createElement("li");
+            li.textContent = `${item.severity}: ${item.count}`;
+            summaryListElement.append(li);
+        }
+    } catch {
+        summaryStatusElement.textContent = "Помилка завантаження підсумку.";
+    }
+}
+
+summaryButton.addEventListener("click", loadSeveritySummary);
 
 filterForm.addEventListener("submit", (event) => {
   event.preventDefault();
